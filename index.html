@@ -77,7 +77,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 <button id='b-wish' class='gl'>流星许愿</button>
 <button id='b-photo' class='gl'>照片</button>
 <button id='b-card' class='gl'>祝福卡</button>
-<button id='b-hand' class='gl'>手势</button>
+<button id='b-hand' class='gl'>手势</button><button id='b-plant' class='gl'>种植我的圣诞树</button>
 </div>
 <div id='pf'>
 <button id='pf-swap' class='gl'>换一张</button>
@@ -4910,6 +4910,7 @@ function decodeP(m){let txt='';if(m[0]==='2')txt=m;else{const bin=atob(ub64(m)),
 async function addAll(bins){const c=window.__calendar;let added=0;for(const b of bins){if(c.photo.count>=MAX)break;const bin=atob(b),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);const webp=bin.length>12&&bin.slice(0,4)==='RIFF'&&bin.slice(8,12)==='WEBP';await c.photo.add(new Blob([u8],{type:webp?'image/webp':'image/jpeg'}));added++;}return added;}
 async function receive(){const h=location.hash||'';const ms=/[#&]s=([A-Za-z0-9_-]+)/.exec(h),mp=/[#&]p=([A-Za-z0-9_-]+)/.exec(h);if(!ms&&!mp)return;const sig=ms?ms[1]:mp[1];if(received===sig)return;const c=window.__calendar;if(!c||!c.photo){setTimeout(receive,300);return;}received=sig;try{let bins;if(ms){const txt=await getKV(ms[1]);let o=null;try{o=JSON.parse(txt);}catch{}bins=(o&&Array.isArray(o.p))?o.p.map(p=>ub64(p)):[];}else bins=decodeP(mp[1]);const added=await addAll(bins);if(added)toast(added>1?('朋友分享了 '+added+' 张照片给你 ✨'):'这是朋友分享给你的圣诞树 ✨',3600);else toast('相框已经满了，先移除一张吧',3200);}catch(e){toast('分享内容读取失败，请重新打开链接');}}
 const main=$('share-main');if(main)main.addEventListener('click',()=>share(main));
+const plant=$('b-plant');if(plant)plant.addEventListener('click',()=>{const c=window.__calendar;const n=slots().filter(Boolean).length;if(n&&!confirm('将清空当前相框里的 '+n+' 张照片，种一棵你自己的圣诞树？\n（别人分享给你的链接不受影响）'))return;try{c&&c.photo&&c.photo.clear&&c.photo.clear();}catch{}try{localStorage.removeItem(KEY);}catch{}location.replace(location.pathname);});
 window.addEventListener('hashchange',receive);
 window.__calendar.makePoster=makePoster;
 receive();
