@@ -67,7 +67,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 <body>
 <div id='stage'></div>
 <!-- ==== SECTION: html-ui ==== -->
-<div class='brand'>江染的圣诞日历<div id='countdown'></div><button id='share-main' type='button'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/></svg><span>分享这颗圣诞树</span></button></div>
+<div class='brand'>江染的圣诞日历<div id='countdown'></div><button id='share-main' type='button'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/></svg><span>分享这颗圣诞树</span></button><button id='b-plant' class='gl'>种植我的圣诞树</button></div>
 <div id='hint'>按住圣诞树，星尘会散开 · 点空相框放照片 · 拖动旋转</div>
 <div id='toast'></div>
 <video id='cam' playsinline muted></video>
@@ -77,7 +77,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 <button id='b-wish' class='gl'>流星许愿</button>
 <button id='b-photo' class='gl'>照片</button>
 <button id='b-card' class='gl'>祝福卡</button>
-<button id='b-hand' class='gl'>手势</button><button id='b-plant' class='gl'>种植我的圣诞树</button>
+<button id='b-hand' class='gl'>手势</button>
 </div>
 <div id='pf'>
 <button id='pf-swap' class='gl'>换一张</button>
@@ -4926,6 +4926,9 @@ receive();
 #share-main:active{transform:translateY(0) scale(.98)}
 #share-main svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(255,200,120,.8))}
 #share-main:disabled{opacity:.6;cursor:wait;animation:none}
+#b-plant{pointer-events:auto;display:block;margin:10px 0 0;padding:6px 14px;border-radius:999px;font:inherit;font-size:12px;letter-spacing:.14em;color:rgba(255,244,220,.85);cursor:pointer;border:1px solid rgba(255,226,160,.25);background:rgba(10,20,36,.35);backdrop-filter:blur(8px);transition:border-color .3s,color .3s}
+#b-plant:hover{border-color:rgba(255,236,190,.8);color:#fff4dc}
+@media(max-width:600px){#b-plant{font-size:11px;padding:5px 12px;margin-top:8px}}
 @keyframes sb{50%{box-shadow:0 0 26px rgba(255,200,120,.4),inset 0 0 12px rgba(255,220,160,.12);border-color:rgba(255,236,190,.8)}}
 @media(max-width:600px){#share-main{font-size:12px;padding:8px 14px 8px 11px;letter-spacing:.14em;gap:6px}#share-main svg{width:14px;height:14px}}
 #share-box,#poster-box{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(3,8,16,.62);backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
