@@ -67,7 +67,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 <body>
 <div id='stage'></div>
 <!-- ==== SECTION: html-ui ==== -->
-<div class='brand'>江染的圣诞日历<div id='countdown'></div></div>
+<div class='brand'>江染的圣诞日历<div id='countdown'></div><button id='share-main' type='button'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/></svg><span>分享这棵圣诞树</span></button></div>
 <div id='hint'>按住圣诞树，星尘会散开 · 点空相框放照片 · 拖动旋转</div>
 <div id='toast'></div>
 <video id='cam' playsinline muted></video>
@@ -4885,13 +4885,15 @@ const b64u=s=>s.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=s=>s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4);
 function toast(msg,ms){const c=window.__calendar;if(c&&c.ui&&c.ui.toast){c.ui.toast(msg,ms||2800);return;}const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),ms||2800);}
 function compress(src,maxLen){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const steps=[[480,.8],[420,.72],[360,.65],[300,.58],[240,.5]];let out=null;for(const [sz,q] of steps){const r=Math.min(img.width,img.height),a=Math.min(sz,r),c=document.createElement('canvas');c.width=c.height=a;c.getContext('2d').drawImage(img,(img.width-r)/2,(img.height-r)/2,r,r,0,0,a,a);out=c.toDataURL('image/jpeg',q);if(out.length<=maxLen)break;}res(out);};img.onerror=()=>rej(new Error('bad image'));img.src=src;});}
-async function buildLink(){const c=window.__calendar;if(!c||!c.photo)throw new Error('not ready');const i=c.photo.focused;if(i===null||i===undefined){toast('先点一下相框里的照片');return null;}let slots=[];try{slots=JSON.parse(localStorage.getItem('aurora-noel:slots')||'[]');}catch{}const d=slots[i];if(!d){toast('这个相框还没有照片');return null;}const small=await compress(d,60000);const payload=b64u(small.split(',')[1]||'');if(!payload)throw new Error('empty');return location.origin+location.pathname+'#p='+payload;}
+function slots(){try{const a=JSON.parse(localStorage.getItem('aurora-noel:slots')||'[]');return Array.isArray(a)?a:[];}catch{return[];}}
+async function buildLink(slot){const c=window.__calendar;if(!c||!c.photo)throw new Error('not ready');let i=slot;if(i===undefined)i=c.photo.focused;if(i===null||i===undefined){const a=slots(),n=a.filter(Boolean).length;if(n===0){toast('先上传一张照片，再生成分享链接',3000);setTimeout(()=>{const f=$('file');f&&f.click();},350);return null;}if(n>1){toast('有 '+n+' 张照片，先点一下要分享的那张',3000);return null;}i=a.findIndex(Boolean);}const d=slots()[i];if(!d){toast('这个相框还没有照片');return null;}const small=await compress(d,60000);const payload=b64u(small.split(',')[1]||'');if(!payload)throw new Error('empty');return location.origin+location.pathname+'#p='+payload;}
 async function copyText(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true;}}catch{}try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();const ok=document.execCommand('copy');ta.remove();return ok;}catch{return false;}}
 function showLink(text){let box=$('share-box');if(!box){box=document.createElement('div');box.id='share-box';box.innerHTML="<div class='sb-card'><p>长按或全选复制下面的链接，发给朋友：</p><textarea readonly rows='4'></textarea><div class='sb-row'><button class='gl sb-copy'>复制</button><button class='gl sb-close'>关闭</button></div></div>";document.body.appendChild(box);box.querySelector('.sb-close').addEventListener('click',()=>box.classList.remove('show'));box.querySelector('.sb-copy').addEventListener('click',async()=>{if(await copyText(box.querySelector('textarea').value))toast('已复制',2000);else toast('请手动长按复制',2400);});box.addEventListener('click',e=>{if(e.target===box)box.classList.remove('show')});}const ta=box.querySelector('textarea');ta.value=text;box.classList.add('show');ta.focus();ta.select();}
-async function share(){const btn=$('pf-share');if(!btn||btn.disabled)return;btn.disabled=true;const old=btn.textContent;btn.textContent='生成中…';try{const link=await buildLink();if(!link)return;const ok=await copyText(link);if(ok){toast('分享链接已复制，发给朋友吧',3600);}else{showLink(link);}}catch(e){toast('生成链接失败，换一张图片试试');}finally{btn.disabled=false;btn.textContent=old;}}
+async function share(btn,slot){if(!btn||btn.disabled)return;btn.disabled=true;const old=btn.innerHTML;btn.innerHTML='<span>生成中…</span>';try{const link=await buildLink(slot);if(!link)return;const ok=await copyText(link);if(ok){toast('分享链接已复制，发给朋友吧',3600);}else{showLink(link);}}catch(e){toast('生成链接失败，换一张图片试试');}finally{btn.disabled=false;btn.innerHTML=old;}}
 let received=null;
 async function receive(){const m=/[#&]p=([A-Za-z0-9_-]+)/.exec(location.hash||'');if(!m)return;if(received===m[1])return;const c=window.__calendar;if(!c||!c.photo){setTimeout(receive,300);return;}received=m[1];try{const bin=atob(ub64(m[1])),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);const blob=new Blob([u8],{type:'image/jpeg'});if(c.photo.count>=6){toast('相框已经满了，先移除一张吧',3200);return;}await c.photo.add(blob);toast('这是朋友分享给你的圣诞树 ✨',3600);}catch(e){toast('分享链接里的图片读取失败');}}
-const btn=$('pf-share');if(btn)btn.addEventListener('click',share);
+const btn=$('pf-share');if(btn)btn.addEventListener('click',()=>share(btn));
+const main=$('share-main');if(main)main.addEventListener('click',()=>share(main));
 window.addEventListener('hashchange',receive);
 receive();
 })();
@@ -4903,6 +4905,13 @@ receive();
 #share-box p{margin:0;font-size:14px;letter-spacing:.1em;color:var(--ice)}
 #share-box textarea{font:inherit;font-size:12px;color:var(--ink);padding:9px 12px;border-radius:12px;border:1px solid rgba(191,231,255,.25);background:rgba(5,11,22,.55);outline:none;resize:none;word-break:break-all}
 #share-box .sb-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-#share-box .gl{text-align:center}</style>
+#share-box .gl{text-align:center}
+#share-main{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:9px 18px 9px 14px;border-radius:999px;font:inherit;font-size:14px;letter-spacing:.18em;color:#fff4dc;cursor:pointer;border:1px solid rgba(255,226,160,.45);background:linear-gradient(180deg,rgba(255,214,140,.22),rgba(255,170,90,.08));backdrop-filter:blur(10px);box-shadow:0 0 18px rgba(255,200,120,.18),inset 0 0 12px rgba(255,220,160,.08);text-shadow:0 0 12px rgba(255,200,120,.6);transition:box-shadow .3s,border-color .3s,transform .2s;animation:sb 3.2s ease-in-out infinite}
+#share-main:hover{border-color:rgba(255,236,190,.9);box-shadow:0 0 26px rgba(255,200,120,.45);transform:translateY(-1px)}
+#share-main:active{transform:translateY(0) scale(.98)}
+#share-main svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(255,200,120,.8))}
+#share-main:disabled{opacity:.6;cursor:wait;animation:none}
+@keyframes sb{50%{box-shadow:0 0 26px rgba(255,200,120,.4),inset 0 0 12px rgba(255,220,160,.12);border-color:rgba(255,236,190,.8)}}
+@media(max-width:600px){#share-main{font-size:12px;padding:8px 14px 8px 11px;letter-spacing:.14em;gap:6px}#share-main svg{width:14px;height:14px}}</style>
 </body>
 </html>
