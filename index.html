@@ -4925,7 +4925,7 @@ async function putTree(id,tr){const r=await withTimeout(fetch(CFG.cosBase+id+'.j
 async function createTree(){const id=randKey(),sl=slots(),ids=idsArr(),p=[];for(let i=0;i<MAX;i++){if(!sl[i])continue;const pid=idsArr()[i]||randKey();ids[i]=pid;p.push({id:pid,src:sl[i],by:me()});}saveIds(ids);await putTree(id,{v:3,t:Date.now(),p});localStorage.setItem(TKEY,id);return id;}
 async function rebuildExcept(skip){const sl=slots(),own=ownFlags(),ids=idsArr(),keep=[];for(let i=0;i<MAX;i++){if(i!==skip&&sl[i])keep.push({i,src:sl[i],own:own[i],id:ids[i]});}rawClear();for(const k of keep){const blob=await (await fetch(k.src)).blob();await rawAdd(blob,k.i);setOwn(k.i,k.own!==false);const a=idsArr();a[k.i]=k.id;saveIds(a);}}
 let syncing=false;
-async function syncTree(){const id=inTree();if(!id)return false;if(syncing)return false;syncing=true;let changed=false;try{const tr=await fetchTree(id),sl=slots(),ids=idsArr(),own=ownFlags(),dev=me();let mod=false;
+async function syncTree(){const id=inTree();if(!id)return false;if(syncing)return false;syncing=true;let changed=false;try{const tr=await fetchTree(id);if(inTree()!==id)return false;const sl=slots(),ids=idsArr(),own=ownFlags(),dev=me();let mod=false;
 for(let i=0;i<MAX;i++){if(!sl[i])continue;const pid=ids[i];const found=pid?tr.p.find(x=>x.id===pid):null;if(found)continue;
 if(own[i]===false){await rebuildExcept(i);changed=true;return changed;}
 const np=pid||randKey();ids[i]=np;tr.p.push({id:np,src:sl[i],by:dev});mod=true;}
@@ -4933,7 +4933,7 @@ for(const x of tr.p){if(ids.includes(x.id))continue;if(!slots().some(v=>!v))brea
 saveIds(ids);if(mod){tr.t=Date.now();await putTree(id,tr);}}catch(e){throw e;}finally{syncing=false;}return changed;}
 async function pushPhoto(slotIdx,oldId){const id=inTree();if(!id)return;try{const tr=await fetchTree(id),pid=randKey();if(oldId)tr.p=tr.p.filter(x=>x.id!==oldId);tr.p.push({id:pid,src:slots()[slotIdx],by:me()});tr.t=Date.now();const a=idsArr();a[slotIdx]=pid;saveIds(a);await putTree(id,tr);}catch{toast('照片还没同步到云，稍后自动重试',2600);}}
 async function removePhotoRemote(pid){const id=inTree();if(!id||!pid)return;try{const tr=await fetchTree(id);tr.p=tr.p.filter(x=>x.id!==pid);tr.t=Date.now();await putTree(id,tr);}catch{}}
-async function enterTree(id){if(inTree()===id){await syncTree().catch(()=>{});return;}if(!inTree()){const sl=slots();if(sl.some(Boolean)){try{localStorage.setItem(PKEY,JSON.stringify({slots:sl,own:ownFlags()}));}catch{}}}rawClear();localStorage.setItem(TKEY,id);saveIds([]);saveOwn([]);try{await syncTree();toast('这是一起种的圣诞树，大家加的照片都会出现 ✨',3600);}catch{toast('这棵树暂时拉取失败，请检查网络后刷新',3200);}}
+async function enterTree(id){if(inTree()===id){await syncTree().catch(()=>{});return;}if(!inTree()){const sl=slots();if(sl.some(Boolean)){try{localStorage.setItem(PKEY,JSON.stringify({slots:sl,own:ownFlags()}));}catch{}}}for(let k=0;k<50&&syncing;k++)await new Promise(r=>setTimeout(r,200));rawClear();localStorage.setItem(TKEY,id);saveIds([]);saveOwn([]);try{await syncTree();toast('这是一起种的圣诞树，大家加的照片都会出现 ✨',3600);}catch{toast('这棵树暂时拉取失败，请检查网络后刷新',3200);}}
 function leaveTree(){const raw=localStorage.getItem(PKEY);let per=null;try{per=raw?JSON.parse(raw):null;}catch{}rawClear();if(per&&Array.isArray(per.slots)){try{localStorage.setItem(KEY,JSON.stringify(per.slots));saveOwn(per.own||[]);}catch{}}[TKEY,IDKEY,PKEY,OKEY].forEach(k=>{try{localStorage.removeItem(k);}catch{}});}
 setInterval(async()=>{if(document.visibilityState!=='visible'||!inTree()||syncing)return;try{if(await syncTree())toast('有新照片加入这棵树 ✨',3000);}catch{}},10000);
 let tapPt=null,focusIdx=null,rawAdd=null,rawClear=null;
@@ -4946,7 +4946,7 @@ p.close=function(){focusIdx=null;return rawClose();};
 p.clear=function(){focusIdx=null;try{localStorage.removeItem(OKEY);}catch{}return rawClear();};
 p.__guard=1;}
 guard();
-if(inTree())syncTree().catch(()=>{});
+if(inTree()&&!/[#&]t=/.test(location.hash||''))syncTree().catch(()=>{});
 let received=null;
 function decodeP(m){let txt='';if(m[0]==='2')txt=m;else{const bin=atob(ub64(m)),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);try{txt=new TextDecoder().decode(u8);}catch{}}if(txt[0]==='{'){try{const o=JSON.parse(txt);if(o&&Array.isArray(o.p))return o.p;}catch{}}if(txt[0]==='2'){const out=[];let i=1;while(i+4<=txt.length){const L=parseInt(txt.substr(i,4),16);if(!(L>0))break;out.push(ub64(txt.substr(i+4,L)));i+=4+L;}if(out.length)return out;}return[ub64(m)];}
 async function addAll(bins){const c=window.__calendar;let added=0;for(const b of bins){if(c.photo.count>=MAX)break;const bin=atob(b),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);const webp=bin.length>12&&bin.slice(0,4)==='RIFF'&&bin.slice(8,12)==='WEBP';await c.photo.add(new Blob([u8],{type:webp?'image/webp':'image/jpeg'}));added++;}return added;}
